@@ -38,7 +38,7 @@ ask for a link back or limit how often you may call them.
 | Fixed rules around the model | The small model sometimes gives 0 to an obvious match. A clear title in the right place never scores below 75. |
 | One sub-workflow run per request | A single board can be several MB. Each run returns only the matching jobs, so memory use stays low. |
 | One model request at a time | Learned the hard way, see [the incident note](docs/incident-scoring-timeouts.md). |
-| Save a job only after it is really handled | A refused message or a failed score is tried again. No alert is lost and none is sent twice. |
+| Save a job only after it is really handled | A refused message or a failed score is tried again the next day, and handled jobs are skipped. |
 | Daily cap, best matches first | The first run would otherwise send dozens of messages. |
 | `live: false` by default | A new install shows what it would send, and sends nothing. |
 | Code kept in `src/`, workflows built from it | Code inside a workflow file is hard to review. CI fails when the two differ. |
@@ -47,7 +47,7 @@ ask for a link back or limit how often you may call them.
 
 - **On test data:** the n8n code and the Python reference give the same scores and the same
   alerts for every job. This runs in CI.
-- **On real boards (December 2026, n8n 3.4.5):** 5,159 jobs read from 36 sources, 24 passed the
+- **On real boards (December 2026, n8n 3.4.5):** with my own company list, 5,159 jobs read from 36 sources, 24 passed the
   filter, all 24 were scored. Of the 23 results saved, all 23 had the same score as the Python
   version. The 24th was held back by the daily cap, as designed.
 
@@ -75,7 +75,9 @@ docker compose exec ollama ollama pull llama3.2:3b
 
 4. In the editor, open the two ntfy steps and create a **Header Auth** credential: name
    `Authorization`, value `Bearer <token>`. Use a token that can only write to one topic.
-5. Run it by hand, read **Daily summary**, and set `live` to `true` when you like the result.
+5. Run it by hand and read **Daily summary**.
+6. When you like the result, set `live` to `true` in the **Settings** step and publish both workflows.
+   The daily schedule only runs after publishing.
 
 ## Tests
 
@@ -108,3 +110,7 @@ tests/       the parity test
 deploy/      example Docker Compose setup
 docs/        incident note
 ```
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
