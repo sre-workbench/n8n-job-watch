@@ -1,0 +1,23 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Workflow files match the source code
+        run: python3 build.py --check
+      - name: n8n code and Python reference agree
+        run: python3 tests/parity.py
+      - name: Example compose file is valid
+        run: docker compose -f deploy/docker-compose.yml config -q
+        env:
+          POSTGRES_PASSWORD: example
+          N8N_ENCRYPTION_KEY: example

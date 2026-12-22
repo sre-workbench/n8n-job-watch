@@ -1,0 +1,878 @@
+{
+  "id": "jobwatchMain0001",
+  "name": "job-watch",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Amsterdam",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {},
+  "nodes": [
+    {
+      "id": "jw-every-day-07-30",
+      "name": "Every day 07:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -100
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 7 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "jw-run-by-hand",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "jw-settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// All settings live here. Nothing secret: the ntfy token is an n8n credential.\nreturn [{ json: {\n  \"live\": false,\n  \"threshold\": 75,\n  \"floor_score\": 75,\n  \"max_scored_per_run\": 60,\n  \"max_alerts_per_run\": 20,\n  \"ntfy_server\": \"https://ntfy.example.com\",\n  \"ntfy_topic\": \"job-leads\",\n  \"ollama_url\": \"http://ollama:11434/api/generate\",\n  \"model\": \"llama3.2:3b\",\n  \"boards\": {\n    \"greenhouse\": [\n      \"gitlab\",\n      \"grafanalabs\",\n      \"canonical\"\n    ],\n    \"ashby\": [\n      \"supabase\",\n      \"clickhouse\"\n    ],\n    \"lever\": [\n      \"sysdig\"\n    ]\n  },\n  \"remote_sources\": [\n    \"himalayas\",\n    \"remotive\",\n    \"arbeitnow\",\n    \"remoteok\"\n  ],\n  \"remote_queries\": [\n    \"site reliability engineer\",\n    \"devops engineer\",\n    \"platform engineer\",\n    \"linux support\",\n    \"infrastructure engineer\",\n    \"cloud engineer\"\n  ],\n  \"api\": {\n    \"greenhouse\": \"https://boards-api.greenhouse.io/v1/boards/%s/jobs?content=true\",\n    \"lever\": \"https://api.lever.co/v0/postings/%s?mode=json\",\n    \"ashby\": \"https://api.ashbyhq.com/posting-api/job-board/%s\",\n    \"himalayas\": \"https://himalayas.app/jobs/api/search?q=%s&sort=recent\",\n    \"remotive\": \"https://remotive.com/api/remote-jobs?search=%s\",\n    \"arbeitnow\": \"https://www.arbeitnow.com/api/job-board-api\",\n    \"remoteok\": \"https://remoteok.com/api\"\n  },\n  \"filter\": {\n    \"role_regex\": \"site reliability|\\\\bsre\\\\b|platform engineer|devops|infrastructure engineer|cloud engineer|systems? engineer|operations engineer|linux|kubernetes|network engineer|production engineer|systems? administrator|it engineer|support engineer|technical support|customer engineer|solutions engineer|service engineer|customer success engineer|windows engineer|deployment engineer|automation engineer|release engineer|monitoring engineer|noc engineer\",\n    \"skip_regex\": \"manager|director|head of|\\\\bvp\\\\b|product|sales|account|recruit|people|marketing|design|scientist|machine learning|\\\\bml\\\\b|\\\\bai\\\\b|backend|frontend|full.?stack|mobile|intern\\\\b|curriculum\",\n    \"title_skip_regex\": \"singapore|japan|china|taiwan|beijing|taipei|\\\\bapac\\\\b|mandarin|kernel|embedded|firmware|bios|silicon|\\\\brust\\\\b|graduate|junior|software engineer|cryptography|\\\\b(lithuanian|russian|hebrew|ukrainian|arabic|turkish|polish|czech|hungarian|romanian|bulgarian|greek|swedish|danish|norwegian|finnish|italian|spanish|portuguese|german|french|dutch)\\\\b[^|]{0,25}\\\\bspeak\",\n    \"nl_regex\": \"netherlands|amsterdam|amstelveen|haarlem|hoofddorp|schiphol|rotterdam|utrecht|the hague|den haag|leiden|delft|almere|eindhoven\",\n    \"eu_regex\": \"europe|emea|\\\\beu\\\\b|anywhere|worldwide|netherlands\",\n    \"eu_country_regex\": \"\\\\b(netherlands|holland|germany|france|belgium|spain|portugal|italy|ireland|austria|switzerland|denmark|sweden|norway|finland|poland|czech|romania|bulgaria|hungary|slovakia|slovenia|croatia|estonia|latvia|lithuania|greece|united kingdom|\\\\buk\\\\b|britain|england|scotland|wales)\\\\b\",\n    \"remote_min_countries\": 3\n  },\n  \"strong_title_regex\": \"\\\\bsite reliability\\\\b|\\\\bsre\\\\b|\\\\bsystems? engineer\\\\b|\\\\bsystems? administrator\\\\b|\\\\bplatform engineer\\\\b|\\\\bdevops\\\\b|\\\\binfrastructure engineer\\\\b|\\\\bcloud engineer\\\\b|\\\\boperations engineer\\\\b|\\\\blinux engineer\\\\b|\\\\bwindows engineer\\\\b|\\\\btechnical support engineer\\\\b|\\\\bsupport engineer\\\\b|\\\\bit engineer\\\\b|\\\\bnoc engineer\\\\b|\\\\bnetwork engineer\\\\b\",\n  \"strong_title_exclude_regex\": \"\\\\bdistributed systems\\\\b|\\\\bsecurity operations\\\\b\",\n  \"profile\": \"Candidate: Systems Engineer with 8 years of experience in Linux, Windows Server, networking, Docker, Kubernetes, Terraform, Azure, Prometheus and Grafana. Not a software developer. Speaks English. Lives in the Netherlands. Wants Systems Engineer, SRE, Platform, DevOps, Infrastructure or Technical Support Engineer roles that are remote within Europe, or hybrid with an office in the Netherlands. Does not want office-only roles.\",\n  \"scoring_rules\": \"Rate how well THIS JOB fits THIS CANDIDATE. Use these bands:\\n90-100: systems engineer, operations, SRE, platform, infrastructure, Linux, Windows or technical support role; remote in Europe or hybrid in the Netherlands; English is enough.\\n75-89: good fit with one gap, for example a senior level or one main skill the candidate lacks.\\n50-74: partly related, for example mostly security, databases or distributed-systems programming.\\n0-49: mainly software development, kernel or embedded work, needs Dutch, office-only, or limited to regions outside Europe.\\nReply with JSON only: {\\\"score\\\": <0-100>, \\\"reason\\\": \\\"<one short sentence about the job, not the candidate>\\\"}\"\n} }];\n"
+      }
+    },
+    {
+      "id": "jw-create-results-table-once",
+      "name": "Create results table once",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "job_watch_results",
+        "columns": {
+          "column": [
+            {
+              "name": "job_id",
+              "type": "string"
+            },
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "company",
+              "type": "string"
+            },
+            {
+              "name": "loc",
+              "type": "string"
+            },
+            {
+              "name": "url",
+              "type": "string"
+            },
+            {
+              "name": "score",
+              "type": "number"
+            },
+            {
+              "name": "model_score",
+              "type": "number"
+            },
+            {
+              "name": "floored",
+              "type": "boolean"
+            },
+            {
+              "name": "decision",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "jw-jobs-handled-before",
+      "name": "Jobs handled before",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "job_watch_results"
+        },
+        "matchType": "allConditions",
+        "filters": {},
+        "returnAll": true
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "jw-list-sources",
+      "name": "List sources",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// One item per request. The next node reads them one at a time in a sub-workflow,\n// so a large board (several MB) is dropped from memory before the next one starts.\nconst cfg = $('Settings').first().json;\nconst out = [];\nconst add = (kind, source, url) => out.push({ json: { kind, source, url, cfg: cfg.filter } });\nfor (const [kind, boards] of Object.entries(cfg.boards)) {\n  for (const b of boards) add(kind, b, cfg.api[kind].replace('%s', b));\n}\nfor (const kind of cfg.remote_sources) {\n  const url = cfg.api[kind];\n  if (url.includes('%s')) for (const q of cfg.remote_queries) add(kind, kind, url.replace('%s', encodeURIComponent(q)));\n  else add(kind, kind, url);\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "jw-read-one-source",
+      "name": "Read one source",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "jobwatchSource01"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "jw-pick-new-jobs",
+      "name": "Pick new jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Drop jobs that were handled in the last 90 days and duplicates, then build the prompt.\nconst cfg = $('Settings').first().json;\nconst limit = Date.now() - 90 * 86400 * 1000;\nconst seen = new Set($('Jobs handled before').all().map((i) => i.json)\n  .filter((r) => r.job_id && new Date(r.updatedAt).getTime() > limit).map((r) => r.job_id));\nconst fresh = [];\nfor (const { json: j } of $input.all()) {\n  if (j.type !== 'job' || seen.has(j.id)) continue;\n  seen.add(j.id);\n  const ad = `\\n\\nJob ad:\\nTitle: ${j.title}\\nCompany: ${j.company}\\nLocation: ${j.loc}\\n${j.text}\\n\\n`;\n  fresh.push({ json: { ...j, prompt: cfg.profile + ad + cfg.scoring_rules } });\n}\nconst rows = fresh.slice(0, cfg.max_scored_per_run);\nreturn rows.length ? rows : [{ json: { type: 'none' } }];\n"
+      }
+    },
+    {
+      "id": "jw-any-new-jobs",
+      "name": "Any new jobs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.type === 'job' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "jw-score-one-job-at-a-time",
+      "name": "Score one job at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1760,
+        -100
+      ],
+      "parameters": {
+        "options": {}
+      }
+    },
+    {
+      "id": "jw-score-with-local-model",
+      "name": "Score with local model",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.ollama_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('Settings').first().json.model, prompt: $json.prompt, stream: false, format: 'json', options: { temperature: 0, num_ctx: 4096 } }) }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "jw-decide",
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// ---- shared rules (same as the Python version) ----\nconst rx = (s) => new RegExp(s || '^$', 'i');\nconst REMOTE = /remote|home.?based|distributed|anywhere|worldwide/i;\nconst ALIAS = { holland: 'netherlands', 'united kingdom': 'uk', britain: 'uk', england: 'uk', scotland: 'uk', wales: 'uk' };\nfunction countries(loc, cfg) {\n  const found = [...loc.matchAll(new RegExp(cfg.eu_country_regex, 'gi'))].map((m) => m[1].toLowerCase());\n  return new Set(found.map((c) => ALIAS[c] || c));\n}\n// Remote counts only when the ad says Europe/EMEA/EU/worldwide or names several countries.\n// One named country is likely a residency requirement.\nfunction remoteEu(loc, title, remote, cfg) {\n  if (!remote) return false;\n  return rx(cfg.eu_regex).test(loc) || rx(cfg.eu_regex).test(title) || countries(loc, cfg).size >= cfg.remote_min_countries;\n}\n\n// The model gives a score. Fixed rules correct it where a small model is unreliable.\nconst cfg = $('Settings').first().json;\nconst f = cfg.filter;\nconst jobs = $('Pick new jobs').all();\nconst rows = $input.all().map((item, i) => {\n  const { prompt, text, type, ...j } = jobs[i].json;\n  let model = null, reason = '';\n  const fail = item.json.error;\n  try {\n    if (item.json.error || typeof item.json.response !== 'string') throw new Error('no answer');\n    const d = JSON.parse(item.json.response);\n    const n = Math.trunc(Number(d.score ?? 0));\n    if (!Number.isFinite(n)) throw new Error('score is not a number');\n    model = Math.max(0, Math.min(100, n));\n    reason = String(d.reason ?? '').slice(0, 200);\n  } catch (e) {\n    return { ...j, score: 0, model_score: 0, floored: false, reason: String((fail && (fail.message || fail)) || e.message).slice(0, 80), decision: 'score_failed' };\n  }\n  const remote = j.remote || REMOTE.test(j.loc);\n  const strong = rx(cfg.strong_title_regex).test(j.title) && !rx(cfg.strong_title_exclude_regex).test(j.title);\n  const place = rx(f.nl_regex).test(j.loc) || remoteEu(j.loc, j.title, remote, f);\n  const floored = strong && place && model < cfg.floor_score;\n  return { ...j, model_score: model, score: floored ? cfg.floor_score : model, floored, reason };\n});\n// Best matches first. Above the daily cap a job is not recorded, so it returns tomorrow.\nconst hits = rows.filter((r) => !r.decision && r.score >= cfg.threshold).sort((a, b) => b.score - a.score);\nconst allowed = new Set(cfg.max_alerts_per_run > 0 ? hits.slice(0, cfg.max_alerts_per_run) : hits);\nfor (const r of rows) {\n  if (r.decision) continue;\n  if (r.score < cfg.threshold) r.decision = 'low';\n  else if (!allowed.has(r)) r.decision = 'deferred';\n  else r.decision = cfg.live ? 'send' : 'shadow';\n}\nreturn rows.sort((a, b) => b.score - a.score).map((json) => ({ json }));\n"
+      }
+    },
+    {
+      "id": "jw-one-job-at-a-time",
+      "name": "One job at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2420,
+        -100
+      ],
+      "parameters": {
+        "options": {}
+      }
+    },
+    {
+      "id": "jw-send-alert",
+      "name": "Send alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        -20
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.decision === 'send' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "jw-send-to-ntfy",
+      "name": "Send to ntfy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.ntfy_server }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: $('Settings').first().json.ntfy_topic, title: `${$json.score}: ${$json.title} @ ${$json.company}`, message: `${$json.loc}\\n${$json.reason}\\n${$json.url}`, click: $json.url, tags: ['briefcase'] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "jobwatchNtfy0001",
+          "name": "ntfy job-leads (write-only)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "jw-note-failed-send",
+      "name": "Note failed send",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        -20
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "jw-finished-with-this-job",
+      "name": "Finished with this job?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2860,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ ['low', 'shadow'].includes($json.decision) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "jw-save-result",
+      "name": "Save result",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3300,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "job_watch_results"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "job_id",
+              "condition": "eq",
+              "keyValue": "={{ $('One job at a time').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "job_id",
+              "displayName": "job_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "loc",
+              "displayName": "loc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model_score",
+              "displayName": "model_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "floored",
+              "displayName": "floored",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "value": {
+            "job_id": "={{ $('One job at a time').item.json.id }}",
+            "title": "={{ $('One job at a time').item.json.title }}",
+            "company": "={{ $('One job at a time').item.json.company }}",
+            "loc": "={{ $('One job at a time').item.json.loc }}",
+            "url": "={{ $('One job at a time').item.json.url }}",
+            "score": "={{ $('One job at a time').item.json.score }}",
+            "model_score": "={{ $('One job at a time').item.json.model_score }}",
+            "floored": "={{ $('One job at a time').item.json.floored }}",
+            "decision": "={{ $('One job at a time').item.json.decision }}",
+            "reason": "={{ $('One job at a time').item.json.reason }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "jw-daily-summary",
+      "name": "Daily summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        -300
+      ],
+      "parameters": {
+        "jsCode": "const cfg = $('Settings').first().json;\nconst read = $('Read one source').all().map((i) => i.json);\nconst src = read.filter((r) => r.type === 'source');\nconst rows = $('Decide').isExecuted ? $('Decide').all().map((i) => i.json) : [];\nconst count = (d) => rows.filter((r) => r.decision === d).length;\nconst failedSends = [];\nif ($('Note failed send').isExecuted) {\n  for (let run = 0; run < rows.length; run++) {\n    try { failedSends.push(...$('Note failed send').all(0, run)); } catch (e) { break; }\n  }\n}\nconst sum = (k) => src.reduce((n, r) => n + r[k], 0);\nconst names = new Set(src.map((r) => r.source));\nconst problems = [...new Set(src.filter((r) => !r.ok).map((r) => `${r.source}: ${r.error}`))];\nif (count('score_failed')) problems.push(`${count('score_failed')} job(s) not scored (${rows.find((r) => r.decision === 'score_failed').reason})`);\nif (failedSends.length) problems.push(`${failedSends.length} alert(s) not sent`);\nconst sent = count('send') - failedSends.length;\nlet body = `Checked ${sum('checked')} jobs across ${names.size} sources; ${sum('kept')} fit the filter, ${rows.length - count('score_failed')} new and scored, `\n  + (cfg.live ? `${sent} sent` : `${count('shadow')} would be sent (test mode)`) + ` (score >= ${cfg.threshold}).`;\nif (count('deferred')) body += ` ${count('deferred')} more wait for tomorrow (cap ${cfg.max_alerts_per_run} a day).`;\nif (problems.length) body += ` Problems: ${problems.slice(0, 5).join('; ')}`;\nreturn [{ json: { live: cfg.live, title: `Job watch (n8n): daily summary${problems.length ? ' (with problems)' : ''}`, body,\n  priority: problems.length ? 4 : 2, tags: [problems.length ? 'warning' : 'clipboard'] } }];\n"
+      }
+    },
+    {
+      "id": "jw-live-mode",
+      "name": "Live mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2860,
+        -300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.live }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "jw-send-summary",
+      "name": "Send summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        -320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.ntfy_server }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: $('Settings').first().json.ntfy_topic, title: $json.title, message: $json.body, priority: $json.priority, tags: $json.tags }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "jobwatchNtfy0001",
+          "name": "ntfy job-leads (write-only)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day 07:30": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create results table once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create results table once": {
+      "main": [
+        [
+          {
+            "node": "Jobs handled before",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobs handled before": {
+      "main": [
+        [
+          {
+            "node": "List sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List sources": {
+      "main": [
+        [
+          {
+            "node": "Read one source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read one source": {
+      "main": [
+        [
+          {
+            "node": "Pick new jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick new jobs": {
+      "main": [
+        [
+          {
+            "node": "Any new jobs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any new jobs?": {
+      "main": [
+        [
+          {
+            "node": "Score one job at a time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Daily summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score one job at a time": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Score with local model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score with local model": {
+      "main": [
+        [
+          {
+            "node": "Score one job at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "One job at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One job at a time": {
+      "main": [
+        [
+          {
+            "node": "Daily summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send alert?": {
+      "main": [
+        [
+          {
+            "node": "Send to ntfy",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finished with this job?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to ntfy": {
+      "main": [
+        [
+          {
+            "node": "Save result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note failed send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note failed send": {
+      "main": [
+        [
+          {
+            "node": "One job at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished with this job?": {
+      "main": [
+        [
+          {
+            "node": "Save result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "One job at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save result": {
+      "main": [
+        [
+          {
+            "node": "One job at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily summary": {
+      "main": [
+        [
+          {
+            "node": "Live mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live mode?": {
+      "main": [
+        [
+          {
+            "node": "Send summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

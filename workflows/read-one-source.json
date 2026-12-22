@@ -1,0 +1,99 @@
+{
+  "id": "jobwatchSource01",
+  "name": "job-watch: read one source",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "nodes": [
+    {
+      "id": "jw-one-source",
+      "name": "One source",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "jw-get-jobs",
+      "name": "Get jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "job-watch"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 40000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "jw-normalise-and-filter",
+      "name": "Normalise and filter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ---- shared rules (same as the Python version) ----\nconst rx = (s) => new RegExp(s || '^$', 'i');\nconst REMOTE = /remote|home.?based|distributed|anywhere|worldwide/i;\nconst ALIAS = { holland: 'netherlands', 'united kingdom': 'uk', britain: 'uk', england: 'uk', scotland: 'uk', wales: 'uk' };\nfunction countries(loc, cfg) {\n  const found = [...loc.matchAll(new RegExp(cfg.eu_country_regex, 'gi'))].map((m) => m[1].toLowerCase());\n  return new Set(found.map((c) => ALIAS[c] || c));\n}\n// Remote counts only when the ad says Europe/EMEA/EU/worldwide or names several countries.\n// One named country is likely a residency requirement.\nfunction remoteEu(loc, title, remote, cfg) {\n  if (!remote) return false;\n  return rx(cfg.eu_regex).test(loc) || rx(cfg.eu_regex).test(title) || countries(loc, cfg).size >= cfg.remote_min_countries;\n}\n\nconst NAMED = { amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', bull: '•', hellip: '…' };\nconst unescapeHtml = (s) => s.replace(/&(#x[0-9a-f]+|#\\d+|[a-z]+);/gi, (m, e) => {\n  if (e[0] === '#') {\n    const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);\n    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;\n  }\n  return NAMED[e.toLowerCase()] ?? m;\n});\nconst plain = (s) => unescapeHtml(unescapeHtml(s || '')).replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 1500);\n\nconst src = $('One source').first().json;\nconst cfg = src.cfg;\nconst res = $input.first().json;\nconst status = { type: 'source', source: src.source, ok: true, checked: 0, kept: 0, error: '' };\nconst body = res.body;\nif (res.error || body === undefined || body === null || typeof body !== 'object') {\n  const e = res.error || {};\n  status.ok = false;\n  status.error = String(e.httpCode || e.status || e.code || e.name || 'no usable answer').slice(0, 60);\n  return [{ json: status }];\n}\n\nconst pick = {\n  greenhouse: () => (body.jobs || []).map((j) => ({\n    id: `gh:${src.source}:${j.id}`, title: j.title, company: src.source, url: j.absolute_url, text: j.content, remote: false,\n    loc: [j.location?.name, ...(j.offices || []).map((o) => o.location || o.name)].filter(Boolean).join('; '),\n  })),\n  lever: () => (Array.isArray(body) ? body : []).map((j) => ({\n    id: `lv:${src.source}:${j.id}`, title: j.text, company: src.source, url: j.hostedUrl, text: j.descriptionPlain || j.description,\n    loc: j.categories?.location, remote: j.workplaceType === 'remote', hybrid: j.workplaceType === 'hybrid',\n  })),\n  ashby: () => (body.jobs || []).map((j) => {\n    const wt = (j.workplaceType || '').toLowerCase();\n    return { id: `ab:${src.source}:${j.id}`, title: j.title, company: src.source, url: j.jobUrl, text: j.descriptionPlain || j.descriptionHtml,\n      loc: j.location, remote: !!j.isRemote || wt === 'remote', hybrid: wt === 'hybrid' };\n  }),\n  himalayas: () => (body.jobs || []).map((j) => ({\n    id: `hi:${j.guid ?? `${j.title || ''}|${j.companyName || ''}`}`, title: j.title, company: j.companyName, remote: true,\n    loc: (j.locationRestrictions || []).slice(0, 20).join(', '), text: j.excerpt || j.description,\n    url: `https://himalayas.app/companies/${j.companySlug || ''}/jobs/${j.slug || ''}`,\n  })),\n  remotive: () => (body.jobs || []).map((j) => ({\n    id: `rv:${j.id}`, title: j.title, company: j.company_name, loc: j.candidate_required_location, remote: true, url: j.url, text: j.description,\n  })),\n  arbeitnow: () => (body.data || []).map((j) => ({\n    id: `ar:${j.slug}`, title: j.title, company: j.company_name, loc: j.location, remote: !!j.remote, url: j.url, text: j.description,\n  })),\n  remoteok: () => (Array.isArray(body) ? body : []).filter((j) => j && typeof j === 'object' && 'id' in j).map((j) => ({\n    id: `rk:${j.id}`, title: j.position, company: j.company, loc: j.location || 'Remote', remote: true, url: j.url || j.apply_url, text: j.description,\n  })),\n};\n\nfunction keep(j) {\n  const t = j.title;\n  if (!rx(cfg.role_regex).test(t) || rx(cfg.skip_regex).test(t) || rx(cfg.title_skip_regex).test(t)) return false;\n  const remote = j.remote || REMOTE.test(j.loc);\n  const hybrid = j.hybrid || /hybrid/i.test(j.loc);\n  if (/in-office|office based|on-?site/i.test(j.loc) && !(remote || hybrid)) return false;\n  return rx(cfg.nl_regex).test(j.loc) || remoteEu(j.loc, t, remote, cfg);\n}\n\nconst all = pick[src.kind]().map((j) => ({ ...j, title: j.title || '', loc: j.loc || '', company: j.company || '', url: j.url || '' }));\nconst jobs = all.filter(keep).map((j) => ({ type: 'job', ...j, text: plain(j.text) }));\nstatus.checked = all.length;\nstatus.kept = jobs.length;\nreturn [status, ...jobs].map((json) => ({ json }));\n"
+      }
+    }
+  ],
+  "connections": {
+    "One source": {
+      "main": [
+        [
+          {
+            "node": "Get jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get jobs": {
+      "main": [
+        [
+          {
+            "node": "Normalise and filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}
